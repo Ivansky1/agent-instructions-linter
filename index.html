@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneLint — AI agent instructions linter</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --card: #f9fafb;
+    --high: #b91c1c;
+    --medium: #b45309;
+    --low: #374151;
+    --accent: #2563eb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --fg: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #2a2e37;
+      --card: #171a21;
+      --high: #f87171;
+      --medium: #fbbf24;
+      --low: #d1d5db;
+      --accent: #60a5fa;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.5;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  p.subtitle { color: var(--muted); margin-top: 0; }
+  p.privacy {
+    font-size: 0.85rem;
+    color: var(--muted);
+    border-left: 3px solid var(--accent);
+    padding-left: 0.75rem;
+  }
+  textarea {
+    width: 100%;
+    min-height: 260px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--fg);
+    resize: vertical;
+  }
+  button {
+    margin-top: 0.75rem;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.1rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  button:hover { opacity: 0.9; }
+  #results { margin-top: 1.5rem; }
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .score { font-size: 2rem; font-weight: 700; }
+  .grade { font-size: 1.25rem; color: var(--muted); }
+  .finding {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.6rem;
+    background: var(--card);
+  }
+  .finding .sev {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+  }
+  .sev-high { color: var(--high); }
+  .sev-medium { color: var(--medium); }
+  .sev-low { color: var(--low); }
+  .empty { color: var(--muted); font-style: italic; }
+  .stats { color: var(--muted); font-size: 0.85rem; margin-bottom: 1rem; }
+  footer { margin-top: 2.5rem; color: var(--muted); font-size: 0.8rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OneLint</h1>
+  <p class="subtitle">
+    Checks CLAUDE.md / AGENTS.md / .cursorrules / copilot-instructions.md
+    style files for patterns known to make AI coding agents follow them
+    less reliably.
+  </p>
+  <p class="privacy">
+    Everything runs in your browser. Your file is never uploaded or sent
+    anywhere.
+  </p>
+
+  <textarea id="input" placeholder="Paste your CLAUDE.md / AGENTS.md / .cursorrules contents here..."></textarea>
+  <br>
+  <button id="lint-btn">Lint this file</button>
+
+  <div id="results"></div>
+
+  <footer>
+    Open-source, zero-signup, client-side only.
+  </footer>
+</main>
+
+<script src="linter.js"></script>
+<script>
+  var input = document.getElementById('input');
+  var resultsEl = document.getElementById('results');
+
+  document.getElementById('lint-btn').addEventListener('click', function () {
+    var text = input.value;
+    var result = OneLint.lint(text);
+    render(result);
+  });
+
+  function render(result) {
+    var html = '';
+    html += '<div class="score-row">';
+    html += '<div class="score">' + result.score + '/100</div>';
+    html += '<div class="grade">Grade ' + result.grade + '</div>';
+    html += '</div>';
+    html += '<div class="stats">' +
+      result.stats.charCount + ' characters, ' +
+      result.stats.lineCount + ' lines, ' +
+      result.stats.headerCount + ' headers</div>';
+
+    if (result.findings.length === 0) {
+      html += '<p class="empty">No issues found by the current rule set. ' +
+        'This does not guarantee the file is perfect — only that it passes ' +
+        'these structural and language checks.</p>';
+    } else {
+      result.findings.forEach(function (f) {
+        html += '<div class="finding">';
+        html += '<div class="sev sev-' + f.severity + '">' + f.severity + ' · ' + f.id + '</div>';
+        html += '<div>' + escapeHtml(f.message) + '</div>';
+        html += '</div>';
+      });
+    }
+    resultsEl.innerHTML = html;
+  }
+
+  function escapeHtml(str) {
+    var div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+</script>
+</body>
+</html>
